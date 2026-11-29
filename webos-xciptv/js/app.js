@@ -651,7 +651,8 @@
     const seriesName = (currentDetailsItem && currentDetailsItem.item && currentDetailsItem.item.name) || 'Série';
     const flatQueue = [];
     seasons.forEach((s) => {
-      (episodesBySeason[s] || []).forEach((ep, i) => {
+      const sortedEps = (episodesBySeason[s] || []).slice().sort((a, b) => Number(a.episode_num || 0) - Number(b.episode_num || 0));
+      sortedEps.forEach((ep, i) => {
         flatQueue.push({
           id: ep.id,
           season: s,
@@ -1454,6 +1455,10 @@
 
         // In fullscreen Live TV when OSD is hidden: Up/Down changes channel directly, OK/Left/Right shows OSD
         if (currentScreen === 'player') {
+          // Allow direct OK/Left/Right navigation on Next Episode overlay buttons
+          if (!$('next-ep-overlay').classList.contains('hidden')) {
+            return false;
+          }
           const osdHidden = $('player-osd').classList.contains('osd-hidden');
           const meta = XC_PLAYER.getMainMeta();
           if (osdHidden) {

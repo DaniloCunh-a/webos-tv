@@ -140,6 +140,18 @@ window.XC_PLAYER = (function () {
     const resumeKey = meta.resumeKey || '';
     const startTime = (!meta.isLive && resumeKey) ? XC_STORAGE.getResumePosition(resumeKey) : 0;
 
+    let endedFired = false;
+    function fireEndedOnce() {
+      if (endedFired || mainMeta !== meta) return;
+      endedFired = true;
+      if (!meta.isLive && resumeKey) {
+        XC_STORAGE.setResumePosition(resumeKey, 0);
+      }
+      if (typeof meta.onEnded === 'function') {
+        meta.onEnded(meta);
+      }
+    }
+
     videoEl.onplaying = () => {
       buff.classList.add('hidden');
       updateResolutionBadge(videoEl);
@@ -153,12 +165,15 @@ window.XC_PLAYER = (function () {
       statusText.textContent = 'Erro ao reproduzir stream. Tente trocar o formato (m3u8/ts) nas Configurações.';
       buff.classList.remove('hidden');
     };
-    videoEl.onended = () => {
-      if (!meta.isLive && resumeKey) {
-        XC_STORAGE.setResumePosition(resumeKey, 0);
-      }
-      if (typeof meta.onEnded === 'function') {
-        meta.onEnded(meta);
+    videoEl.onended = () => fireEndedOnce();
+    // Fallback for LG webOS hardware decoder where 'ended' may not fire on some MP4/MKV/HLS IPTV streams
+    videoEl.ontimeupdate = () => {
+      if (meta.isLive || endedFired) return;
+      if (isFinite(videoEl.duration) && videoEl.duration > 15) {
+        const remaining = videoEl.duration - videoEl.currentTime;
+        if (remaining <= 1.2) {
+          fireEndedOnce();
+        }
       }
     };
 

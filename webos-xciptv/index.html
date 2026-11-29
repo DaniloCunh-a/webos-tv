@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>P-CUNHA TV 4K - webOS</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- SPLASH SCREEN -->
+    <section id="screen-splash" class="screen active">
+      <div class="splash-box">
+        <div class="brand-logo large">
+          <span class="brand-xc">P-CUNHA</span><span class="brand-iptv">TV</span>
+          <span class="brand-badge">webOS</span>
+        </div>
+        <div class="loader-ring"></div>
+        <p id="splash-status" class="muted">Inicializando...</p>
+      </div>
+    </section>
+
+    <!-- LOGIN / PROFILES SCREEN -->
+    <section id="screen-login" class="screen">
+      <div class="login-layout">
+        <div class="login-left">
+          <div class="brand-logo">
+            <span class="brand-xc">P-CUNHA</span><span class="brand-iptv">TV</span>
+            <span class="brand-badge">webOS</span>
+          </div>
+          <p class="login-subtitle" data-i18n="login_subtitle">Player IPTV compatível com Xtream Codes API e M3U</p>
+
+          <div class="tab-bar">
+            <button id="tab-xtream" class="tab-btn focusable active" data-tab="xtream" data-i18n="tab_xtream">Xtream Codes API</button>
+            <button id="tab-m3u" class="tab-btn focusable" data-tab="m3u" data-i18n="tab_m3u">Playlist M3U</button>
+          </div>
+
+          <!-- Xtream Form -->
+          <div id="form-xtream" class="login-form">
+            <label class="field-label" data-i18n="profile_name">Nome do Perfil</label>
+            <input id="xc-name" class="input-field focusable" type="text" placeholder="Ex: Minha TV" />
+
+            <label class="field-label" data-i18n="server_url">URL do Servidor</label>
+            <input id="xc-server" class="input-field focusable" type="url" placeholder="http://servidor:8080" />
+
+            <label class="field-label" data-i18n="username">Usuário</label>
+            <input id="xc-user" class="input-field focusable" type="text" placeholder="usuario" />
+
+            <label class="field-label" data-i18n="password">Senha</label>
+            <input id="xc-pass" class="input-field focusable" type="password" placeholder="••••••••" />
+          </div>
+
+          <!-- M3U Form -->
+          <div id="form-m3u" class="login-form hidden">
+            <label class="field-label" data-i18n="profile_name">Nome do Perfil</label>
+            <input id="m3u-name" class="input-field focusable" type="text" placeholder="Ex: Lista M3U" />
+
+            <label class="field-label" data-i18n="m3u_url">URL da Playlist (.m3u / .m3u8)</label>
+            <input id="m3u-url" class="input-field focusable" type="url" placeholder="https://exemplo.com/lista.m3u8" />
+
+            <label class="field-label" data-i18n="epg_url">URL do EPG XMLTV (opcional)</label>
+            <input id="m3u-epg" class="input-field focusable" type="url" placeholder="https://exemplo.com/epg.xml" />
+          </div>
+
+          <div id="login-error" class="error-banner hidden"></div>
+
+          <div class="login-actions">
+            <button id="btn-login-connect" class="btn primary focusable" data-i18n="btn_connect">Conectar</button>
+            <button id="btn-login-demo" class="btn secondary focusable" data-i18n="btn_demo">Modo Demonstração</button>
+          </div>
+        </div>
+
+        <div class="login-right">
+          <h2 class="section-heading" data-i18n="saved_profiles">Perfis Salvos</h2>
+          <div id="profiles-list" class="profiles-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN DASHBOARD (ORPlayerMainActivity equivalent) -->
+    <section id="screen-dashboard" class="screen">
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <div class="brand-logo small">
+            <span class="brand-xc">P-CUNHA</span><span class="brand-iptv">TV</span>
+          </div>
+          <span id="dash-profile-name" class="profile-pill"></span>
+        </div>
+        <div class="top-bar-center">
+          <div id="dash-clock" class="clock-time">00:00</div>
+          <div id="dash-date" class="clock-date"></div>
+        </div>
+        <div class="top-bar-right">
+          <button id="btn-dash-search" class="icon-btn focusable" title="Buscar">🔍 <span data-i18n="search">Buscar</span></button>
+          <button id="btn-dash-refresh" class="icon-btn focusable" title="Atualizar">↻ <span data-i18n="refresh">Atualizar</span></button>
+          <button id="btn-dash-profiles" class="icon-btn focusable" title="Perfis">👤 <span data-i18n="profiles">Perfis</span></button>
+        </div>
+      </header>
+
+      <main class="dashboard-grid">
+        <button class="dash-card dash-live focusable" data-action="live">
+          <div class="card-icon">📺</div>
+          <div class="card-title" data-i18n="tile_live">TV ao Vivo</div>
+          <div id="count-live" class="card-meta">0 canais</div>
+        </button>
+
+        <button class="dash-card dash-vod focusable" data-action="vod">
+          <div class="card-icon">🎬</div>
+          <div class="card-title" data-i18n="tile_vod">Filmes (VOD)</div>
+          <div id="count-vod" class="card-meta">0 filmes</div>
+        </button>
+
+        <button class="dash-card dash-series focusable" data-action="series">
+          <div class="card-icon">🎞️</div>
+          <div class="card-title" data-i18n="tile_series">Séries</div>
+          <div id="count-series" class="card-meta">0 séries</div>
+        </button>
+
+        <button class="dash-card dash-epg focusable" data-action="epg">
+          <div class="card-icon">📅</div>
+          <div class="card-title" data-i18n="tile_epg">Guia EPG</div>
+          <div class="card-meta" data-i18n="tile_epg_sub">Timeline horizontal</div>
+        </button>
+
+        <button class="dash-card dash-catchup focusable" data-action="catchup">
+          <div class="card-icon">⏮️</div>
+          <div class="card-title" data-i18n="tile_catchup">Catch-up</div>
+          <div id="count-catchup" class="card-meta">Timeshift / Reprise</div>
+        </button>
+
+        <button class="dash-card dash-multi focusable" data-action="multiscreen">
+          <div class="card-icon">⊞</div>
+          <div class="card-title" data-i18n="tile_multi">Multi-Tela</div>
+          <div class="card-meta" data-i18n="tile_multi_sub">Até 4 canais</div>
+        </button>
+
+        <button class="dash-card dash-fav focusable" data-action="favorites">
+          <div class="card-icon">⭐</div>
+          <div class="card-title" data-i18n="tile_favorites">Favoritos</div>
+          <div id="count-fav" class="card-meta">0 itens</div>
+        </button>
+
+        <button class="dash-card dash-account focusable" data-action="account">
+          <div class="card-icon">🪪</div>
+          <div class="card-title" data-i18n="tile_account">Minha Conta</div>
+          <div id="dash-exp" class="card-meta">Status</div>
+        </button>
+
+        <button class="dash-card dash-settings focusable" data-action="settings">
+          <div class="card-icon">⚙️</div>
+          <div class="card-title" data-i18n="tile_settings">Configurações</div>
+          <div class="card-meta" data-i18n="tile_settings_sub">Player, PIN, Idioma</div>
+        </button>
+      </main>
+
+      <footer class="bottom-hints">
+        <span><strong>▲▼◀▶</strong> Navegar</span>
+        <span><strong>OK</strong> Selecionar</span>
+        <span><strong>BACK</strong> Voltar</span>
+        <span id="dash-conn-status" class="conn-badge">Conectado</span>
+      </footer>
+    </section>
+
+    <!-- LIVE TV SCREEN (ChannelListActivity + PlayStreamEPGActivity equivalent) -->
+    <section id="screen-live" class="screen">
+      <header class="sub-header">
+        <button class="btn-back focusable" data-back="dashboard">◀ <span data-i18n="back">Voltar</span></button>
+        <h2 data-i18n="tile_live">TV ao Vivo</h2>
+        <div class="header-tools">
+          <input id="live-filter-input" class="search-mini focusable" type="text" placeholder="Filtrar canal..." />
+          <span id="live-count-badge" class="pill">0</span>
+        </div>
+      </header>
+      <div class="live-layout">
+        <aside id="live-categories" class="pane pane-categories"></aside>
+        <section id="live-channels" class="pane pane-channels"></section>
+        <aside class="pane pane-preview">
+          <div class="preview-video-wrap">
+            <video id="live-preview-video" playsinline></video>
+            <div id="live-preview-overlay" class="preview-placeholder">Selecione um canal para assistir</div>
+          </div>
+          <div class="preview-meta">
+            <h3 id="live-preview-title">—</h3>
+            <p id="live-preview-epg" class="muted">Sem informação de programação</p>
+            <div class="preview-actions">
+              <button id="btn-live-fullscreen" class="btn primary focusable" data-i18n="fullscreen">Tela Cheia</button>
+              <button id="btn-live-fav" class="btn secondary focusable" data-i18n="favorite">⭐ Favorito</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VOD / SERIES CATALOG SCREEN -->
+    <section id="screen-catalog" class="screen">
+      <header class="sub-header">
+        <button class="btn-back focusable" data-back="dashboard">◀ <span data-i18n="back">Voltar</span></button>
+        <h2 id="catalog-title">Filmes</h2>
+        <div class="header-tools">
+          <input id="catalog-filter-input" class="search-mini focusable" type="text" placeholder="Filtrar..." />
+          <span id="catalog-count-badge" class="pill">0</span>
+        </div>
+      </header>
+      <div class="catalog-layout">
+        <aside id="catalog-categories" class="pane pane-categories"></aside>
+        <section id="catalog-grid" class="pane poster-grid"></section>
+      </div>
+    </section>
+
+    <!-- DETAILS SCREEN (MovieInfoActivity / SeriesActivity equivalent) -->
+    <section id="screen-details" class="screen">
+      <header class="sub-header">
+        <button class="btn-back focusable" data-back="catalog">◀ <span data-i18n="back">Voltar</span></button>
+        <h2 id="details-header-title">Detalhes</h2>
+      </header>
+      <div class="details-layout">
+        <div class="details-poster-col">
+          <img id="details-poster" class="details-poster" alt="Poster" />
+        </div>
+        <div class="details-info-col">
+          <h1 id="details-title"></h1>
+          <div id="details-meta" class="details-meta"></div>
+          <p id="details-plot" class="details-plot"></p>
+          <div class="details-actions">
+            <button id="btn-details-play" class="btn primary focusable">▶ <span data-i18n="play">Assistir</span></button>
+            <button id="btn-details-fav" class="btn secondary focusable">⭐ <span data-i18n="favorite">Favorito</span></button>
+          </div>
+          <div id="series-seasons-wrap" class="hidden">
+            <div id="series-season-tabs" class="season-tabs"></div>
+            <div id="series-episodes-list" class="episodes-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EPG GUIDE SCREEN (Horizontal XMLTV Timeline) -->
+    <section id="screen-epg" class="screen">
+      <header class="sub-header">
+        <button class="btn-back focusable" data-back="dashboard">◀ <span data-i18n="back">Voltar</span></button>
+        <h2 data-i18n="tile_epg">Guia EPG</h2>
+        <div class="header-tools">
+          <button id="epg-prev-window" class="btn secondary focusable">⏪ -2h</button>
+          <button id="epg-now-window" class="btn primary focusable">● Agora</button>
+          <button id="epg-next-window" class="btn secondary focusable">+2h ⏩</button>
+          <span id="epg-now-label" class="pill"></span>
+        </div>
+      </header>
+      <div class="epg-timeline-ruler">
+        <div class="epg-ruler-corner">Canais</div>
+        <div id="epg-ruler-ticks" class="epg-ruler-ticks"></div>
+      </div>
+      <div id="epg-grid-container" class="epg-container"></div>
+      <div id="epg-synopsis-bar" class="epg-synopsis-bar">
+        <strong id="epg-syn-title">Selecione um programa na timeline</strong>
+        <span id="epg-syn-time" class="pill"></span>
+        <p id="epg-syn-desc" class="muted">Programas passados em canais com arquivo abrem diretamente no modo Catch-up/Timeshift.</p>
+      </div>
+    </section>
+
+    <!-- CATCH-UP / TIMESHIFT SCREEN (CatchupActivity equivalent) -->
+    <section id="screen-catchup" class="screen">
+      <header class="sub-header">
+        <button class="btn-back focusable" data-back="dashboard">◀ <span data-i18n="back">Voltar</span></button>
+        <h2 data-i18n="tile_catchup">Catch-up / Timeshift</h2>
+        <span id="catchup-count-badge" class="pill">0 canais</span>
+      </header>
+      <div class="catchup-layout">
+        <aside id="catchup-channels" class="pane pane-categories"></aside>
+        <section class="pane catchup-programs-pane">
+          <div id="catchup-day-tabs" class="season-tabs"></div>
+          <div id="catchup-programs-list" class="episodes-list"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- MULTI-SCREEN (MultiScreenActivityEXO equivalent) -->
+    <section id="screen-multiscreen" class="screen">
+      <header class="sub-header">
+        <button class="btn-back focusable" data-back="dashboard">◀ <span data-i18n="back">Voltar</span></button>
+        <h2 data-i18n="tile_multi">Multi-Tela (2×2)</h2>
+        <span class="muted">Selecione um quadrante e aperte OK para escolher o canal</span>
+      </header>
+      <div class="multiscreen-grid">
+        <div class="ms-slot focusable" data-slot="0">
+          <video id="ms-video-0" playsinline muted></video>
+          <div class="ms-label" id="ms-label-0">+ Tela 1 (OK para escolher)</div>
+        </div>
+        <div class="ms-slot focusable" data-slot="1">
+          <video id="ms-video-1" playsinline muted></video>
+          <div class="ms-label" id="ms-label-1">+ Tela 2 (OK para escolher)</div>
+        </div>
+        <div class="ms-slot focusable" data-slot="2">
+          <video id="ms-video-2" playsinline muted></video>
+          <div class="ms-label" id="ms-label-2">+ Tela 3 (OK para escolher)</div>
+        </div>
+        <div class="ms-slot focusable" data-slot="3">
+          <video id="ms-video-3" playsinline muted></video>
+          <div class="ms-label" id="ms-label-3">+ Tela 4 (OK para escolher)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GLOBAL SEARCH SCREEN (SearchActivity equivalent) -->
+    <section id="screen-search" class="screen">
+      <header class="sub-header">
+        <button class="btn-back focusable" data-back="dashboard">◀ <span data-i18n="back">Voltar</span></button>
+        <h2 data-i18n="search">Buscar</h2>
+      </header>
+      <div class="search-bar-wrap">
+        <input id="global-search-input" class="input-field focusable" type="text" placeholder="Digite o nome de um canal, filme ou série..." />
+        <button id="btn-run-search" class="btn primary focusable" data-i18n="search">Buscar</button>
+      </div>
+      <div id="search-results" class="search-results"></div>
+    </section>
+
+    <!-- FAVORITES & HISTORY SCREEN -->
+    <section id="screen-favorites" class="screen">
+      <header class="sub-header">
+        <button class="btn-back focusable" data-back="dashboard">◀ <span data-i18n="back">Voltar</span></button>
+        <h2 data-i18n="tile_favorites">Favoritos e Recentes</h2>
+      </header>
+      <div class="fav-layout">
+        <div class="fav-col">
+          <h3 class="section-heading">⭐ Favoritos</h3>
+          <div id="fav-items-list" class="simple-list"></div>
+        </div>
+        <div class="fav-col">
+          <h3 class="section-heading">⏱️ Assistidos Recentemente</h3>
+          <div id="history-items-list" class="simple-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACCOUNT / SERVICE STATUS SCREEN (ServiceStatusActivity equivalent) -->
+    <section id="screen-account" class="screen">
+      <header class="sub-header">
+        <button class="btn-back focusable" data-back="dashboard">◀ <span data-i18n="back">Voltar</span></button>
+        <h2 data-i18n="tile_account">Minha Conta</h2>
+      </header>
+      <div id="account-info-card" class="info-card"></div>
+    </section>
+
+    <!-- SETTINGS SCREEN (SettingsMenuActivity + PlayerSettings + Parental + Language) -->
+    <section id="screen-settings" class="screen">
+      <header class="sub-header">
+        <button class="btn-back focusable" data-back="dashboard">◀ <span data-i18n="back">Voltar</span></button>
+        <h2 data-i18n="tile_settings">Configurações</h2>
+      </header>
+      <div class="settings-grid">
+        <div class="setting-row">
+          <div>
+            <strong>Formato de Stream (Live TV)</strong>
+            <p class="muted">HLS (.m3u8) é o mais compatível com LG webOS</p>
+          </div>
+          <button id="set-stream-format" class="btn secondary focusable">m3u8</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Idioma da Interface</strong>
+            <p class="muted">Português (BR) / English / Español</p>
+          </div>
+          <button id="set-language" class="btn secondary focusable">pt-BR</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Ajuste de Fuso do EPG (horas)</strong>
+            <p class="muted">Compensa diferença de horário do guia</p>
+          </div>
+          <button id="set-epg-offset" class="btn secondary focusable">0h</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Controle Parental (PIN)</strong>
+            <p class="muted">Protege categorias adultas com código de 4 dígitos</p>
+          </div>
+          <button id="set-parental-pin" class="btn secondary focusable">Desativado</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Limpar Cache e Histórico</strong>
+            <p class="muted">Remove histórico recente mantendo perfis e favoritos</p>
+          </div>
+          <button id="set-clear-cache" class="btn danger focusable">Limpar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FULLSCREEN VIDEO PLAYER OVERLAY -->
+    <section id="screen-player" class="screen player-screen">
+      <video id="main-video" playsinline></video>
+      <div id="player-buffering" class="player-buffering hidden">
+        <div class="loader-ring"></div>
+        <span id="player-status-text">Carregando stream...</span>
+      </div>
+      <div id="player-osd" class="player-osd">
+        <div class="osd-top">
+          <div>
+            <div class="osd-title-row">
+              <h2 id="osd-title">Canal / Filme</h2>
+              <span id="osd-res-badge" class="res-badge hidden">4K UHD</span>
+            </div>
+            <p id="osd-subtitle" class="muted"></p>
+          </div>
+          <div id="osd-clock" class="clock-time"></div>
+        </div>
+        <div class="osd-bottom">
+          <div class="progress-wrap" id="osd-progress-wrap">
+            <span id="osd-time-cur">00:00</span>
+            <div class="progress-bar"><div id="osd-progress-fill" class="progress-fill"></div></div>
+            <span id="osd-time-dur">00:00</span>
+          </div>
+          <div class="osd-controls">
+            <button id="osd-prev" class="btn secondary focusable">⏮ Anterior</button>
+            <button id="osd-rw" class="btn secondary focusable">⏪ -30s</button>
+            <button id="osd-playpause" class="btn primary focusable">⏸ Pausar</button>
+            <button id="osd-ff" class="btn secondary focusable">⏩ +30s</button>
+            <button id="osd-next" class="btn secondary focusable">⏭ Próximo</button>
+            <button id="osd-audio" class="btn secondary focusable">🔊 Áudio</button>
+            <button id="osd-subs" class="btn secondary focusable">💬 Legendas</button>
+            <button id="osd-quality" class="btn secondary focusable">4K / Qualidade</button>
+            <button id="osd-aspect" class="btn secondary focusable">⛶ Proporção</button>
+            <button id="osd-back" class="btn danger focusable">✕ Sair</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHANNEL PICKER MODAL (for Multi-Screen & PIN) -->
+    <div id="modal-backdrop" class="modal-backdrop hidden">
+      <div class="modal-box">
+        <h3 id="modal-title">Selecionar</h3>
+        <div id="modal-body" class="modal-body"></div>
+        <div class="modal-footer">
+          <button id="modal-close" class="btn secondary focusable">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHANNEL NUMBER INPUT OVERLAY (0-9 remote keys) -->
+    <div id="channel-num-osd" class="channel-num-osd hidden">
+      <div class="channel-num-digits" id="channel-num-digits">---</div>
+      <div class="channel-num-preview" id="channel-num-preview"></div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="lib/hls.min.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/navigation.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

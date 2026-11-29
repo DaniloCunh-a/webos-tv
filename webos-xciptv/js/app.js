@@ -66,7 +66,7 @@
     }
   }
 
-  function showScreen(name, pushHistory) {
+  function showScreen(name, pushHistory, skipPersist) {
     if (pushHistory !== false && currentScreen && currentScreen !== name && currentScreen !== 'splash') {
       screenHistory.push(currentScreen);
     }
@@ -89,9 +89,9 @@
     if (target) target.classList.add('active');
     currentScreen = name;
 
-    // Persist active screen for resume-on-launch (when browsing outside player)
+    // Persist active screen for resume-on-launch (unless skipped during boot restore)
     const activeProfile = XC_API.getState().profile;
-    if (activeProfile && ['dashboard', 'live', 'catalog', 'epg', 'catchup', 'multiscreen', 'favorites'].includes(name)) {
+    if (!skipPersist && activeProfile && ['dashboard', 'live', 'catalog', 'epg', 'catchup', 'multiscreen', 'favorites'].includes(name)) {
       XC_STORAGE.saveLastSession({
         mode: 'screen',
         profileId: activeProfile.id,
@@ -227,11 +227,15 @@
       }
       refreshDashboardStats();
       screenHistory = [];
-      showScreen('dashboard', false);
+      // Read saved session BEFORE showing dashboard so we never overwrite it!
+      const savedSession = (profile._autoBoot && XC_STORAGE.getSettings().resumeOnLaunch)
+        ? XC_STORAGE.getLastSession()
+        : null;
 
-      // Resume where the user left off if enabled
-      if (profile._autoBoot && XC_STORAGE.getSettings().resumeOnLaunch) {
-        restoreLastSession(profile.id);
+      showScreen('dashboard', false, true);
+
+      if (savedSession && String(savedSession.profileId) === String(profile.id)) {
+        restoreLastSession(savedSession);
       }
     } catch (err) {
       showScreen('login', false);
@@ -555,9 +559,8 @@
     }
   }
 
-  function restoreLastSession(profileId) {
-    const last = XC_STORAGE.getLastSession();
-    if (!last || String(last.profileId) !== String(profileId)) return;
+  function restoreLastSession(last) {
+    if (!last) return;
 
     if (last.mode === 'player' && last.meta && last.meta.url) {
       showToast('Retomando de onde você parou...');

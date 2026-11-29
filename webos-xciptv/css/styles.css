@@ -22,15 +22,14 @@
 }
 
 html {
-  width: 100vw;
-  height: 100vh;
-  /* Fluid 4K scaling: ~22px at 1080p, ~44px at native 3840x2160 4K */
-  font-size: clamp(16px, 1.145vw, 44px);
+  width: 100%;
+  height: 100%;
+  font-size: 22px;
 }
 
 body {
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   background: radial-gradient(circle at 20% 10%, #102550 0%, var(--bg-deep) 65%);
   color: var(--text);
@@ -41,8 +40,8 @@ body {
 }
 
 #app {
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   position: relative;
 }
 
@@ -372,9 +371,10 @@ body {
 .dash-account  { background: linear-gradient(145deg, #334155, #1e293b); }
 .dash-settings { background: linear-gradient(145deg, #475569, #1e293b); }
 
-.card-icon  { font-size: 68px; line-height: 1; }
-.card-title { font-size: 32px; font-weight: 800; }
-.card-meta  { font-size: 20px; opacity: 0.9; }
+.card-icon  { width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; }
+.card-icon svg { width: 58px; height: 58px; }
+.card-title { font-size: 30px; font-weight: 800; }
+.card-meta  { font-size: 19px; opacity: 0.9; }
 
 .bottom-hints {
   margin-top: 24px;
@@ -906,8 +906,8 @@ video::cue {
 }
 
 #main-video {
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
   background: #000;
   transform: translateZ(0);

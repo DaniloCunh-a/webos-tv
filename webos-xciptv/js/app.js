@@ -15,6 +15,8 @@
   let selectedCatchupChannel = null;
   let channelNumBuffer = '';
   let channelNumTimer = null;
+  let nextEpCountdownTimer = null;
+  let pendingNextEp = null;
 
   // ---- Utilities ----
   function $(id) { return document.getElementById(id); }
@@ -70,6 +72,8 @@
     }
 
     if (currentScreen === 'player' && name !== 'player') {
+      cancelNextEpisodeOverlay();
+      XC_PLAYER.saveCurrentProgress();
       XC_PLAYER.stopMain();
       clearInterval(playerProgressTimer);
     }
@@ -84,6 +88,17 @@
     const target = $('screen-' + name);
     if (target) target.classList.add('active');
     currentScreen = name;
+
+    // Persist active screen for resume-on-launch (when browsing outside player)
+    const activeProfile = XC_API.getState().profile;
+    if (activeProfile && ['dashboard', 'live', 'catalog', 'epg', 'catchup', 'multiscreen', 'favorites'].includes(name)) {
+      XC_STORAGE.saveLastSession({
+        mode: 'screen',
+        profileId: activeProfile.id,
+        screen: name,
+        catalogType: name === 'catalog' ? catalogType : null
+      });
+    }
 
     setTimeout(() => XC_NAV.focusFirst(target), 40);
   }
@@ -213,6 +228,11 @@
       refreshDashboardStats();
       screenHistory = [];
       showScreen('dashboard', false);
+
+      // Resume where the user left off if enabled
+      if (profile._autoBoot && XC_STORAGE.getSettings().resumeOnLaunch) {
+        restoreLastSession(profile.id);
+      }
     } catch (err) {
       showScreen('login', false);
       $('login-error').textContent = 'Falha ao conectar: ' + (err.message || err);
@@ -535,8 +555,89 @@
     }
   }
 
+  function restoreLastSession(profileId) {
+    const last = XC_STORAGE.getLastSession();
+    if (!last || String(last.profileId) !== String(profileId)) return;
+
+    if (last.mode === 'player' && last.meta && last.meta.url) {
+      showToast('Retomando de onde você parou...');
+      if (last.meta.type === 'episode' && Array.isArray(last.meta.episodeQueue) && typeof last.meta.episodeIndex === 'number') {
+        playEpisodeFromQueue(last.meta.episodeQueue, last.meta.episodeIndex);
+      } else {
+        openFullscreenPlayer(last.meta);
+      }
+      return;
+    }
+
+    if (last.mode === 'screen' && last.screen && last.screen !== 'dashboard') {
+      if (last.screen === 'live') openLiveScreen();
+      else if (last.screen === 'catalog') openCatalogScreen(last.catalogType || 'vod');
+      else if (last.screen === 'epg') openEpgScreen();
+      else if (last.screen === 'catchup') openCatchupScreen();
+      else if (last.screen === 'multiscreen') openMultiScreen();
+      else if (last.screen === 'favorites') openFavoritesScreen();
+    }
+  }
+
+  function cancelNextEpisodeOverlay() {
+    clearInterval(nextEpCountdownTimer);
+    nextEpCountdownTimer = null;
+    pendingNextEp = null;
+    const el = $('next-ep-overlay');
+    if (el) el.classList.add('hidden');
+  }
+
+  function playEpisodeFromQueue(queue, index) {
+    if (!Array.isArray(queue) || index < 0 || index >= queue.length) return;
+    cancelNextEpisodeOverlay();
+    const ep = queue[index];
+    XC_STORAGE.addHistory({ type: 'episode', id: ep.id, name: ep.title, url: ep.url });
+    openFullscreenPlayer({
+      type: 'episode',
+      id: ep.id,
+      title: ep.title,
+      subtitle: `${ep.seriesName} • T${ep.season}E${ep.episode_num} (${index + 1}/${queue.length})`,
+      url: ep.url,
+      isLive: false,
+      resumeKey: ep.resumeKey,
+      episodeQueue: queue,
+      episodeIndex: index,
+      onEnded: () => handleEpisodeEnded(queue, index)
+    });
+  }
+
+  function handleEpisodeEnded(queue, index) {
+    if (!XC_STORAGE.getSettings().autoPlayNextEpisode) return;
+    const nextIdx = index + 1;
+    if (!Array.isArray(queue) || nextIdx >= queue.length) {
+      showToast('Último episódio concluído');
+      return;
+    }
+
+    const nextEp = queue[nextIdx];
+    pendingNextEp = { queue, index: nextIdx };
+    let secondsLeft = 5;
+
+    $('next-ep-title').textContent = `T${nextEp.season}E${nextEp.episode_num} • ${nextEp.title}`;
+    $('next-ep-countdown').textContent = `Iniciando automaticamente em ${secondsLeft}s...`;
+    $('next-ep-overlay').classList.remove('hidden');
+    setTimeout(() => XC_NAV.focusElement($('btn-next-ep-now')), 40);
+
+    clearInterval(nextEpCountdownTimer);
+    nextEpCountdownTimer = setInterval(() => {
+      secondsLeft--;
+      if (secondsLeft <= 0) {
+        const target = pendingNextEp;
+        cancelNextEpisodeOverlay();
+        if (target) playEpisodeFromQueue(target.queue, target.index);
+      } else {
+        $('next-ep-countdown').textContent = `Iniciando automaticamente em ${secondsLeft}s...`;
+      }
+    }, 1000);
+  }
+
   function renderSeriesEpisodes(episodesBySeason) {
-    const seasons = Object.keys(episodesBySeason);
+    const seasons = Object.keys(episodesBySeason).sort((a, b) => Number(a) - Number(b));
     const tabsWrap = $('series-season-tabs');
     const epWrap = $('series-episodes-list');
     tabsWrap.innerHTML = '';
@@ -547,6 +648,22 @@
       return;
     }
 
+    const seriesName = (currentDetailsItem && currentDetailsItem.item && currentDetailsItem.item.name) || 'Série';
+    const flatQueue = [];
+    seasons.forEach((s) => {
+      (episodesBySeason[s] || []).forEach((ep, i) => {
+        flatQueue.push({
+          id: ep.id,
+          season: s,
+          episode_num: ep.episode_num || (i + 1),
+          title: ep.title || (`Episódio ${ep.episode_num || (i + 1)}`),
+          seriesName,
+          url: XC_API.getEpisodeStreamUrl(ep),
+          resumeKey: 'ep_' + ep.id
+        });
+      });
+    });
+
     function showSeason(seasonNum) {
       tabsWrap.querySelectorAll('.btn').forEach((b) => {
         b.classList.toggle('primary', b.dataset.season === seasonNum);
@@ -554,22 +671,11 @@
       });
       epWrap.innerHTML = '';
       (episodesBySeason[seasonNum] || []).forEach((ep) => {
+        const qIdx = flatQueue.findIndex((q) => String(q.id) === String(ep.id));
         const btn = document.createElement('button');
         btn.className = 'chan-item focusable';
         btn.textContent = `▶ ${ep.title || ('Episódio ' + ep.episode_num)}`;
-        btn.onclick = () => {
-          const url = XC_API.getEpisodeStreamUrl(ep);
-          XC_STORAGE.addHistory({ type: 'episode', id: ep.id, name: ep.title, url });
-          openFullscreenPlayer({
-            type: 'episode',
-            id: ep.id,
-            title: ep.title || ('Episódio ' + ep.episode_num),
-            subtitle: currentDetailsItem.item.name,
-            url,
-            isLive: false,
-            resumeKey: 'ep_' + ep.id
-          });
-        };
+        btn.onclick = () => playEpisodeFromQueue(flatQueue, qIdx >= 0 ? qIdx : 0);
         epWrap.appendChild(btn);
       });
     }
@@ -929,6 +1035,8 @@
     $('set-stream-format').textContent = s.streamFormat.toUpperCase();
     $('set-language').textContent = s.language;
     $('set-epg-offset').textContent = `${s.epgOffsetHours >= 0 ? '+' : ''}${s.epgOffsetHours}h`;
+    $('set-auto-next').textContent = s.autoPlayNextEpisode ? 'Ativado' : 'Desativado';
+    $('set-resume-launch').textContent = s.resumeOnLaunch ? 'Ativado' : 'Desativado';
     $('set-parental-pin').textContent = s.parentalPin ? 'Ativado (****)' : 'Desativado';
   }
 
@@ -941,10 +1049,23 @@
   }
 
   function openFullscreenPlayer(meta) {
+    cancelNextEpisodeOverlay();
     showScreen('player');
     XC_PLAYER.playMain(meta);
     $('osd-playpause').textContent = '⏸ Pausar';
     showOsdTemporarily();
+
+    // Persist active playback session so reopening the app returns right here
+    const activeProfile = XC_API.getState().profile;
+    if (activeProfile && meta && meta.url) {
+      const serializableMeta = Object.assign({}, meta);
+      delete serializableMeta.onEnded;
+      XC_STORAGE.saveLastSession({
+        mode: 'player',
+        profileId: activeProfile.id,
+        meta: serializableMeta
+      });
+    }
 
     clearInterval(playerProgressTimer);
     playerProgressTimer = setInterval(() => {
@@ -1137,6 +1258,20 @@
       renderSettings();
     };
 
+    $('set-auto-next').onclick = () => {
+      const cur = XC_STORAGE.getSettings().autoPlayNextEpisode;
+      XC_STORAGE.updateSettings({ autoPlayNextEpisode: !cur });
+      renderSettings();
+      showToast(!cur ? 'Próximo episódio automático ativado' : 'Próximo episódio automático desativado');
+    };
+
+    $('set-resume-launch').onclick = () => {
+      const cur = XC_STORAGE.getSettings().resumeOnLaunch;
+      XC_STORAGE.updateSettings({ resumeOnLaunch: !cur });
+      renderSettings();
+      showToast(!cur ? 'Retomar ao abrir ativado' : 'Retomar ao abrir desativado');
+    };
+
     $('set-parental-pin').onclick = () => {
       openModal('Definir PIN Parental (deixe vazio para desativar)', (body) => {
         const inp = document.createElement('input');
@@ -1177,8 +1312,42 @@
     $('osd-playpause').onclick = () => { XC_PLAYER.togglePlayPause(); showOsdTemporarily(); };
     $('osd-rw').onclick = () => { XC_PLAYER.seekBy(-30); showOsdTemporarily(); };
     $('osd-ff').onclick = () => { XC_PLAYER.seekBy(30); showOsdTemporarily(); };
-    $('osd-prev').onclick = () => zapChannel(-1);
-    $('osd-next').onclick = () => zapChannel(1);
+    $('osd-prev').onclick = () => {
+      const meta = XC_PLAYER.getMainMeta();
+      if (meta && meta.type === 'episode' && Array.isArray(meta.episodeQueue) && meta.episodeIndex > 0) {
+        playEpisodeFromQueue(meta.episodeQueue, meta.episodeIndex - 1);
+      } else {
+        zapChannel(-1);
+      }
+    };
+    $('osd-next').onclick = () => {
+      const meta = XC_PLAYER.getMainMeta();
+      if (meta && meta.type === 'episode' && Array.isArray(meta.episodeQueue) && meta.episodeIndex + 1 < meta.episodeQueue.length) {
+        playEpisodeFromQueue(meta.episodeQueue, meta.episodeIndex + 1);
+      } else {
+        zapChannel(1);
+      }
+    };
+
+    $('btn-next-ep-now').onclick = () => {
+      const target = pendingNextEp;
+      cancelNextEpisodeOverlay();
+      if (target) playEpisodeFromQueue(target.queue, target.index);
+    };
+    $('btn-next-ep-cancel').onclick = () => {
+      cancelNextEpisodeOverlay();
+      showToast('Auto-avanço cancelado');
+    };
+
+    // Save exact playback position when LG webOS hides/closes the app
+    const flushStateOnHide = () => {
+      XC_PLAYER.saveCurrentProgress();
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) flushStateOnHide();
+    });
+    window.addEventListener('pagehide', flushStateOnHide);
+    window.addEventListener('beforeunload', flushStateOnHide);
 
     $('osd-audio').onclick = () => {
       const tracks = XC_PLAYER.getAudioTracks();
@@ -1340,7 +1509,7 @@
 
     const activeProfile = XC_STORAGE.getActiveProfile();
     if (activeProfile) {
-      connectWithProfile(activeProfile);
+      connectWithProfile(Object.assign({}, activeProfile, { _autoBoot: true }));
     } else {
       setTimeout(() => showScreen('login', false), 600);
     }

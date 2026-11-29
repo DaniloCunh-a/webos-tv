@@ -373,6 +373,22 @@
 
         <div class="setting-row">
           <div>
+            <strong>Próximo Episódio Automático (Séries)</strong>
+            <p class="muted">Avança automaticamente para o próximo capítulo ao terminar o atual</p>
+          </div>
+          <button id="set-auto-next" class="btn secondary focusable">Ativado</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Retomar de Onde Parou ao Abrir</strong>
+            <p class="muted">Reabre automaticamente no último canal, filme ou episódio assistido</p>
+          </div>
+          <button id="set-resume-launch" class="btn secondary focusable">Ativado</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
             <strong>Controle Parental (PIN)</strong>
             <p class="muted">Protege categorias adultas com código de 4 dígitos</p>
           </div>
@@ -395,6 +411,15 @@
       <div id="player-buffering" class="player-buffering hidden">
         <div class="loader-ring"></div>
         <span id="player-status-text">Carregando stream...</span>
+      </div>
+      <div id="next-ep-overlay" class="next-ep-overlay hidden">
+        <div class="next-ep-tag">PRÓXIMO EPISÓDIO</div>
+        <div id="next-ep-title" class="next-ep-title">Episódio 2</div>
+        <div id="next-ep-countdown" class="muted">Iniciando em 5s...</div>
+        <div class="next-ep-actions">
+          <button id="btn-next-ep-now" class="btn primary focusable">▶ Assistir Agora</button>
+          <button id="btn-next-ep-cancel" class="btn secondary focusable">Cancelar</button>
+        </div>
       </div>
       <div id="player-osd" class="player-osd">
         <div class="osd-top">

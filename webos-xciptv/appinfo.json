@@ -1,0 +1,19 @@
+{
+  "id": "com.pcunhatv.webos",
+  "version": "1.0.0",
+  "vendor": "P-CUNHA TV",
+  "type": "web",
+  "main": "index.html",
+  "title": "P-CUNHA TV",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "iconColor": "#0a1634",
+  "bgColor": "#070e21",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "handlesRelaunch": true,
+  "requiredACG": [],
+  "accessibility": {
+    "supportsAudioGuidance": false
+  }
+}

@@ -5,14 +5,17 @@ window.XC_STORAGE = (function () {
     FAVORITES: 'xciptv_favorites_v1',
     HISTORY: 'xciptv_history_v1',
     SETTINGS: 'xciptv_settings_v1',
-    RESUME: 'xciptv_resume_v1'
+    RESUME: 'xciptv_resume_v1',
+    LAST_SESSION: 'xciptv_last_session_v1'
   };
 
   const DEFAULT_SETTINGS = {
     streamFormat: 'm3u8',
     language: 'pt-BR',
     epgOffsetHours: 0,
-    parentalPin: ''
+    parentalPin: '',
+    autoPlayNextEpisode: true,
+    resumeOnLaunch: true
   };
 
   function read(key, fallback) {
@@ -115,6 +118,19 @@ window.XC_STORAGE = (function () {
   function clearHistory() {
     write(KEYS.HISTORY, []);
     write(KEYS.RESUME, {});
+    write(KEYS.LAST_SESSION, null);
+  }
+
+  function getLastSession() {
+    return read(KEYS.LAST_SESSION, null);
+  }
+
+  function saveLastSession(session) {
+    write(KEYS.LAST_SESSION, session ? Object.assign({}, session, { savedAt: Date.now() }) : null);
+  }
+
+  function clearLastSession() {
+    write(KEYS.LAST_SESSION, null);
   }
 
   function getResumePosition(key) {
@@ -153,6 +169,9 @@ window.XC_STORAGE = (function () {
     clearHistory,
     getResumePosition,
     setResumePosition,
+    getLastSession,
+    saveLastSession,
+    clearLastSession,
     getSettings,
     updateSettings
   };

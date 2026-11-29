@@ -114,6 +114,14 @@ window.XC_PLAYER = (function () {
     videoEl.load();
   }
 
+  function saveCurrentProgress() {
+    const videoEl = document.getElementById('main-video');
+    if (!videoEl || !mainMeta || mainMeta.isLive || !mainMeta.resumeKey) return;
+    if (isFinite(videoEl.currentTime) && videoEl.currentTime > 5) {
+      XC_STORAGE.setResumePosition(mainMeta.resumeKey, videoEl.currentTime);
+    }
+  }
+
   function playMain(meta) {
     const videoEl = document.getElementById('main-video');
     const buff = document.getElementById('player-buffering');
@@ -145,11 +153,19 @@ window.XC_PLAYER = (function () {
       statusText.textContent = 'Erro ao reproduzir stream. Tente trocar o formato (m3u8/ts) nas Configurações.';
       buff.classList.remove('hidden');
     };
+    videoEl.onended = () => {
+      if (!meta.isLive && resumeKey) {
+        XC_STORAGE.setResumePosition(resumeKey, 0);
+      }
+      if (typeof meta.onEnded === 'function') {
+        meta.onEnded(meta);
+      }
+    };
 
     clearInterval(resumeTimer);
     if (!meta.isLive && resumeKey) {
       resumeTimer = setInterval(() => {
-        if (!videoEl.paused && videoEl.currentTime > 10) {
+        if (!videoEl.paused && videoEl.currentTime > 5) {
           XC_STORAGE.setResumePosition(resumeKey, videoEl.currentTime);
         }
       }, 5000);
@@ -302,6 +318,7 @@ window.XC_PLAYER = (function () {
     stopVideo,
     playMain,
     stopMain,
+    saveCurrentProgress,
     togglePlayPause,
     seekBy,
     cycleAspect,

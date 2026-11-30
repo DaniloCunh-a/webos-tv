@@ -55,7 +55,12 @@ body {
 
 .screen {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   display: none;
   flex-direction: column;
   /* TV-safe overscan area (3% horizontal, 3.2% vertical) */
@@ -516,7 +521,12 @@ body {
 
 .preview-placeholder {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -903,18 +913,23 @@ video::cue {
 .player-screen {
   padding: 0;
   background: #000;
+  overflow: hidden;
 }
 
 #main-video {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
   background: #000;
-  transform: translateZ(0);
+  transform-origin: center center;
 }
 
 #main-video.aspect-cover { object-fit: cover; }
 #main-video.aspect-fill  { object-fit: fill; }
+#main-video.aspect-zoom  { object-fit: cover; transform: scale(1.18); }
 
 .osd-title-row {
   display: flex;
@@ -941,7 +956,12 @@ video::cue {
 
 .player-buffering {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -953,7 +973,12 @@ video::cue {
 
 .player-osd {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1007,7 +1032,12 @@ video::cue {
 /* Modal */
 .modal-backdrop {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   background: rgba(0, 0, 0, 0.75);
   display: flex;
   align-items: center;

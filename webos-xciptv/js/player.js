@@ -2,7 +2,7 @@ window.XC_PLAYER = (function () {
   const instances = new Map(); // videoEl -> Hls instance
   let mainMeta = null;
   let aspectIndex = 0;
-  const aspects = ['', 'aspect-cover', 'aspect-fill'];
+  const aspects = ['', 'aspect-cover', 'aspect-fill', 'aspect-zoom'];
   let resumeTimer = null;
 
   function destroyHls(videoEl) {
@@ -325,7 +325,7 @@ window.XC_PLAYER = (function () {
     aspects.forEach((cls) => cls && videoEl.classList.remove(cls));
     aspectIndex = (aspectIndex + 1) % aspects.length;
     if (aspects[aspectIndex]) videoEl.classList.add(aspects[aspectIndex]);
-    return ['Ajustar (Contain)', 'Preencher (Cover)', 'Esticar (Fill)'][aspectIndex];
+    return ['Ajustar (Contain)', 'Preencher (Cover)', 'Esticar (Fill)', 'Zoom (118%)'][aspectIndex];
   }
 
   return {

@@ -506,11 +506,12 @@ body {
 
 .preview-video-wrap {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  height: 440px;
   background: #000;
   border-radius: 14px;
   overflow: hidden;
   position: relative;
+  flex-shrink: 0;
 }
 
 .preview-video-wrap video {
@@ -557,12 +558,14 @@ body {
 
 .poster-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11.5vw, 1fr));
-  gap: 1.1vw;
+  grid-template-columns: repeat(5, 1fr);
+  grid-auto-rows: 380px;
+  gap: 20px;
   align-content: start;
 }
 
 .poster-card {
+  height: 380px;
   background: var(--bg-card);
   border: 2px solid var(--border);
   border-radius: 14px;
@@ -577,12 +580,16 @@ body {
 
 .poster-img {
   width: 100%;
-  aspect-ratio: 2 / 3;
+  height: 325px;
+  flex-shrink: 0;
+  display: block;
   object-fit: cover;
   background: #09132a;
 }
 
 .poster-title {
+  height: 55px;
+  flex-shrink: 0;
   padding: 12px;
   font-size: 18px;
   font-weight: 700;
@@ -601,8 +608,9 @@ body {
 }
 
 .details-poster {
-  width: 100%;
-  aspect-ratio: 2 / 3;
+  width: 400px;
+  height: 600px;
+  display: block;
   object-fit: cover;
   border-radius: 18px;
   background: #09132a;
